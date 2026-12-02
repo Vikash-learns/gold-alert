@@ -1,0 +1,33 @@
+# Put this file at .github/workflows/gold-alert.yml in a GitHub repo
+# that also contains gold_alert.py at the top level.
+#
+# Then add repository secrets (Settings -> Secrets and variables -> Actions):
+#   TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID
+# Optional repository variables: THRESHOLD_INR_PER_GRAM, CALIBRATION_FACTOR
+#
+# Note: GitHub's scheduler can run a few minutes late, and it is stateless,
+# so you'll get an alert on every run while the price stays below the target.
+
+name: Gold alert
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"   # every 30 minutes (UTC)
+  workflow_dispatch:          # lets you run it manually from the Actions tab
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check gold price
+        run: python gold_alert.py
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          THRESHOLD_INR_PER_GRAM: ${{ vars.THRESHOLD_INR_PER_GRAM || '12000' }}
+          CALIBRATION_FACTOR: ${{ vars.CALIBRATION_FACTOR || '1.0' }}
